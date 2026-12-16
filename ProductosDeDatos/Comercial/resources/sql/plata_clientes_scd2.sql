@@ -21,13 +21,25 @@ clientes_limpios AS (
         ,CASE WHEN TRIM(b.email) LIKE '%@%' THEN LOWER(TRIM(b.email)) ELSE NULL END AS Email
         ,INITCAP(TRIM(b.ciudad)) AS Ciudad
         ,INITCAP(TRIM(b.segmento)) AS Segmento
-        ,CAST(TRIM(b.fecha_actualizacion) AS TIMESTAMP) AS FechaActualizacion
-        ,ROW_NUMBER() OVER (PARTITION BY UPPER(TRIM(b.cliente_id)) ORDER BY CAST(TRIM(b.fecha_actualizacion) AS TIMESTAMP) DESC, b._fecha_ingesta DESC) AS rn
+        ,COALESCE(
+             TRY_CAST(TRIM(b.fecha_actualizacion) AS TIMESTAMP)
+            ,b._fecha_ingesta
+            ,current_timestamp()
+         ) AS FechaActualizacion
+        ,ROW_NUMBER() OVER (
+             PARTITION BY UPPER(TRIM(b.cliente_id))
+             ORDER BY COALESCE(
+                 TRY_CAST(TRIM(b.fecha_actualizacion) AS TIMESTAMP)
+                ,b._fecha_ingesta
+                ,current_timestamp()
+             ) DESC
+            ,b._fecha_ingesta DESC
+         ) AS rn
     FROM ${catalogo}.bronce.clientes b
     CROSS JOIN marca_agua m
     WHERE b._fecha_ingesta > m.ultima_carga
-    AND TRIM(b.cliente_id) IS NOT NULL
-    AND TRIM(b.cliente_id) <> ''
+      AND TRIM(b.cliente_id) IS NOT NULL
+      AND TRIM(b.cliente_id) <> ''
 ),
 origen_dedup AS (
     SELECT
@@ -42,32 +54,37 @@ origen_dedup AS (
 ),
 fuente_scd2 AS (
     SELECT ClienteId AS merge_key
-        , * 
+        ,*
     FROM origen_dedup
     UNION ALL
     SELECT NULL AS merge_key
-         , o.*
+        ,o.*
     FROM origen_dedup o
-    INNER JOIN ${catalogo}.plata.clientes p ON o.ClienteId = p.ClienteId AND p.EsActual = true
-    WHERE NOT (o.Nombre <=> p.Nombre
-    AND o.Email <=> p.Email
-    AND o.Ciudad <=> p.Ciudad
-    AND o.Segmento <=> p.Segmento
+    INNER JOIN ${catalogo}.plata.clientes p
+        ON o.ClienteId = p.ClienteId
+       AND p.EsActual = true
+    WHERE NOT (
+             o.Nombre <=> p.Nombre
+         AND o.Email <=> p.Email
+         AND o.Ciudad <=> p.Ciudad
+         AND o.Segmento <=> p.Segmento
     )
 )
 MERGE INTO ${catalogo}.plata.clientes AS destino
 USING fuente_scd2 AS fuente
-ON destino.ClienteId = fuente.merge_key AND destino.EsActual = true
-WHEN MATCHED AND NOT (fuente.Nombre <=> destino.Nombre
-AND fuente.Email <=> destino.Email
-AND fuente.Ciudad <=> destino.Ciudad
-AND fuente.Segmento <=> destino.Segmento
-) THEN 
-UPDATE 
-SET destino.FechaFin = fuente.FechaActualizacion
-   , destino.EsActual = false
-   , destino._fecha_ingesta = current_timestamp()
-WHEN NOT MATCHED THEN 
+   ON destino.ClienteId = fuente.merge_key
+  AND destino.EsActual = true
+WHEN MATCHED AND NOT (
+         fuente.Nombre <=> destino.Nombre
+     AND fuente.Email <=> destino.Email
+     AND fuente.Ciudad <=> destino.Ciudad
+     AND fuente.Segmento <=> destino.Segmento
+) THEN
+UPDATE SET
+     destino.FechaFin = fuente.FechaActualizacion
+    ,destino.EsActual = false
+    ,destino._fecha_ingesta = current_timestamp()
+WHEN NOT MATCHED THEN
 INSERT (
      ClienteId
     ,Nombre

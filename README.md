@@ -1,39 +1,18 @@
-# Pipeline Incremental Medallón en Databricks (Unity Catalog + Delta Lake)
+# Ingeniería de Datos e IA con Databricks — Portafolio (G19)
 
-Repositorio de prácticas de **Ingeniería de Datos e IA con Databricks** (Grupo G19 — Instructor: **Andrés Forero**).
+En este repositorio comparto los laboratorios, proyectos y productos de datos desarrollados durante la **Especialización en Ingeniería de Datos e IA con Databricks (19na Edición — 64 horas académicas)** impartida por **Smart Data** (docente: Andrés Forero)[cite: 15, 17, 22].
 
-Este proyecto implementa un pipeline incremental desacoplado bajo **Arquitectura Medallón (Bronce, Plata y Oro)** en **Unity Catalog**, separando la lógica de negocio en scripts `.sql` puros y orquestando la ejecución mediante un **Databricks Job** con disparador automático por llegada de archivos (*File Arrival Trigger*).
+El objetivo del programa es diseñar y construir soluciones de datos escalables y confiables en **Azure Databricks**, con un enfoque práctico orientado a casos reales y preparación para cinco certificaciones oficiales de Databricks: *Databricks Fundamentals*, *Data Engineer Associate*, *Generative AI Fundamentals*, *Platform Administrator* y *AI Agent Fundamentals*[cite: 15, 16].
 
----
+## Contenido del repositorio
+- **`ProductosDeDatos/`**: proyectos y pipelines prácticos (por ejemplo, arquitectura Medallón `Bronce → Plata → Oro` en Unity Catalog con ingesta incremental, deduplicación idempotente, Delta Lake y orquestación con Workflows/Jobs en Serverless)[cite: 19, 20, 23].
 
-##  Arquitectura y Principios de Diseño
-
-* **Separación de responsabilidades:** Scripts SQL desacoplados en archivos planos `.sql` e inyección dinámica de parámetros (`{catalogo}`, `{esquema}`) mediante una utilidad reutilizable en Python (`sql_runner.py`).
-* **Idempotencia:** Re-ejecuciones seguras sin duplicidad de registros en ninguna capa.
-* **Capa Bronce (`bronce_clientes`):** Ingesta incremental mediante `COPY INTO` preservando la evidencia cruda e inmutable con metadatos de auditoría (`archivo` y `createat`).
-* **Capa Plata (`clientes_scd1` y `clientes_scd2`):**
-  * **SCD Tipo 1:** Actualización de fotografía vigente mediante `MERGE` condicional (solo actualiza si hubo cambio real de atributos).
-  * **SCD Tipo 2:** Trazabilidad histórica completa mediante `MERGE` + `INSERT` con control de vigencia (`fecha_inicio`, `fecha_fin`, `es_actual`).
-* **Capa Oro (`oro_clientes_por_ciudad`):** Recálculo idempotente de métricas agregadas (`INSERT OVERWRITE`) listas para consumo analítico.
-* **Orquestación Automatizada:** DAG de 3 tareas (`01_bronce_clientes` → `02_plata_clientes` → `03_oro_clientes`) ejecutado sobre cómputo *Serverless* y activado automáticamente al depositar archivos CSV en el Volumen de Unity Catalog.
+## Principales temas cubiertos en la especialización
+- **Procesamiento y ETL:** Spark SQL, PySpark, diseño de procesos ETL e integraciones en Azure[cite: 18].
+- **Delta Lake y carga incremental:** transacciones ACID, *Time Travel*, `MERGE INTO`, *Auto Loader*, *Copy Into*, *Optimize* y *Liquid Clustering*[cite: 19].
+- **Orquestación y DLT:** Databricks Workflows (Jobs, triggers, parametrización), Azure Data Factory y Delta Live Tables[cite: 19, 20].
+- **Gobernanza y Streaming:** Unity Catalog, linaje, seguridad y procesamiento en tiempo real con Event Hubs / Spark Streaming[cite: 20].
+- **BI, CI/CD e IA:** Dashboards (Lakeview / Power BI), Git Repos, Asset Bundles, GitHub Actions, IA Generativa (Genie, LLMs) y Agentes de IA[cite: 21].
 
 ---
-
-## 📂 Estructura del Proyecto
-
-```text
-ProductosDeDatos/Sesion 7 Incremental/resource/
-├── common/
-│   └── sql_runner.py                  # Motor reutilizable para leer y ejecutar scripts .sql parametrizados
-├── notebook/
-│   ├── 00_setup_infraestructura       # Creación única de catálogo, esquema, volumen y tablas Delta
-│   ├── 01_nb_bronce_clientes          # Orquestador Capa Bronce (COPY INTO)
-│   ├── 02_nb_plata_clientes           # Orquestador Capa Plata (SCD Tipo 1 y SCD Tipo 2)
-│   ├── 03_nb_oro_clientes             # Orquestador Capa Oro (Agregación por ciudad)
-│   └── 04_nb_auditoria_medallon       # Cuaderno de validación y auditoría end-to-end
-└── sql/
-    ├── 00_setup_ddl.sql               # DDL de infraestructura y tablas Delta Lake
-    ├── 01_bronce_copy_into.sql        # Sentencia COPY INTO incremental hacia Bronce
-    ├── 02_plata_merge_scd1.sql        # Lógica MERGE idempotente para SCD Tipo 1
-    ├── 02_plata_merge_scd2.sql        # Lógica MERGE + INSERT histórico para SCD Tipo 2
-    └── 03_oro_clientes_por_ciudad.sql # Cálculo agregado de clientes vigentes por ciudad
+*Repositorio de portafolio personal — códigos y notebooks de práctica. No incluye datos productivos ni credenciales.*

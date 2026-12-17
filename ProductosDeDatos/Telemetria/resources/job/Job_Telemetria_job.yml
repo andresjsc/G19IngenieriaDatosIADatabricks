@@ -1,0 +1,29 @@
+resources:
+  jobs:
+    Job_Telemetria:
+      name: Job_Telemetria
+      trigger:
+        pause_status: PAUSED
+        file_arrival:
+          url: /Volumes/dev_telemetria/landing/eventos/
+      tasks:
+        - task_key: Bronce_Telemetria
+          notebook_task:
+            notebook_path: /Workspace/Users/andresjsc@gmail.com/G19-Databricks/ProductosDeDatos/Telemetria/resources/notebook/1.Nb_Bronce_Telemetria.
+            source: WORKSPACE
+        - task_key: Plata_Telemetria
+          depends_on:
+            - task_key: Bronce_Telemetria
+          notebook_task:
+            notebook_path: /Workspace/Users/andresjsc@gmail.com/G19-Databricks/ProductosDeDatos/Telemetria/resources/notebook/2.Nb_Plata_Telemetria.
+            source: WORKSPACE
+        - task_key: Oro_Telemetria
+          depends_on:
+            - task_key: Plata_Telemetria
+          notebook_task:
+            notebook_path: /Workspace/Users/andresjsc@gmail.com/G19-Databricks/ProductosDeDatos/Telemetria/resources/notebook/3.Nb_Oro_Telemetria.
+            source: WORKSPACE
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/andresjsc@gmail.com
